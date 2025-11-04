@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice History - Invoice Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="history-styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>📊 Invoice Management Dashboard</h1>
+            <p>Track, View & Manage All Your Business Invoices</p>
+            <a href="index.html" class="btn-primary back-btn">← Back to Create Invoice</a>
+        </header>
+
+        <!-- Statistics Dashboard -->
+        <section class="stats-section">
+            <div class="stat-card">
+                <div class="stat-icon">📄</div>
+                <div class="stat-content">
+                    <h3 id="total-invoices">0</h3>
+                    <p>Total Invoices</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-content">
+                    <h3 id="total-amount">$0.00</h3>
+                    <p>Total Amount</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <h3 id="paid-amount">$0.00</h3>
+                    <p>Paid Amount</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-content">
+                    <h3 id="pending-amount">$0.00</h3>
+                    <p>Pending Amount</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search and Filter -->
+        <section class="search-section">
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="🔍 Search by invoice number..." class="input-field">
+                <button id="search-btn" class="btn-primary">Search</button>
+                <button id="refresh-btn" class="btn-secondary">🔄 Refresh</button>
+            </div>
+        </section>
+
+        <!-- Invoices Table -->
+        <section class="invoices-section">
+            <div class="section-header">
+                <h2>All Invoices</h2>
+                <div class="view-toggle">
+                    <button id="table-view-btn" class="view-btn active">📋 Table</button>
+                    <button id="logs-view-btn" class="view-btn">📝 Activity Logs</button>
+                </div>
+            </div>
+
+            <!-- Table View -->
+            <div id="table-view" class="view-content">
+                <div class="table-container">
+                    <table class="invoices-table">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th>Due Date</th>
+                                <th>Company</th>
+                                <th>Client</th>
+                                <th>Amount</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoices-tbody">
+                            <tr>
+                                <td colspan="8" class="loading-cell">
+                                    <div class="loading-spinner">Loading invoices...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Logs View -->
+            <div id="logs-view" class="view-content" style="display: none;">
+                <div class="logs-container">
+                    <div id="logs-list" class="logs-list">
+                        <div class="loading-spinner">Loading activity logs...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Invoice Detail Modal -->
+        <div id="invoice-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Invoice Details</h2>
+                    <button class="modal-close" id="close-modal">×</button>
+                </div>
+                <div class="modal-body" id="modal-body">
+                    <!-- Invoice details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button id="modal-download-btn" class="btn-primary">📥 Download PDF</button>
+                    <button id="modal-delete-btn" class="btn-danger">🗑️ Delete</button>
+                    <button id="modal-close-btn" class="btn-secondary">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Firebase Configuration -->
+    <script src="firebase-config.js"></script>
+    <script src="firebase-service.js"></script>
+    
+    <!-- History Page Script -->
+    <script src="history.js"></script>
+</body>
+</html>

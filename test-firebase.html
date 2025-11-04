@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2563eb; }
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: #d1fae5; color: #065f46; }
+        .error { background: #fee2e2; color: #991b1b; }
+        .info { background: #dbeafe; color: #1e40af; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #1d4ed8; }
+        #log {
+            background: #1e293b;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #10b981;
+            padding-left: 10px;
+        }
+        .log-error {
+            border-left-color: #ef4444;
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Firebase Connection Test</h1>
+        
+        <div id="status" class="status info">
+            Initializing...
+        </div>
+
+        <div>
+            <button onclick="testConnection()">Test Connection</button>
+            <button onclick="testWrite()">Test Write to Firestore</button>
+            <button onclick="testRead()">Test Read from Firestore</button>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+
+        <div id="log"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDnfvnoLWgNe9c6ntZR7gQCnjBt6sNv0MI",
+            authDomain: "mspa-1.firebaseapp.com",
+            projectId: "mspa-1",
+            storageBucket: "mspa-1.firebasestorage.app",
+            messagingSenderId: "292593492185",
+            appId: "1:292593492185:web:0e0051b24ad126f8711ec8",
+            measurementId: "G-JWFRVR3FZP"
+        };
+
+        let db;
+        
+        function log(message, isError = false) {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = isError ? 'log-entry log-error' : 'log-entry';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Initialize Firebase
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            log('✅ Firebase initialized successfully');
+            updateStatus('✅ Firebase Connected', 'success');
+        } catch (error) {
+            log(`❌ Firebase initialization failed: ${error.message}`, true);
+            updateStatus('❌ Firebase Connection Failed', 'error');
+        }
+
+        async function testConnection() {
+            log('🔍 Testing Firebase connection...');
+            try {
+                const app = firebase.app();
+                log(`✅ Connected to project: ${app.options.projectId}`);
+                log(`✅ Auth domain: ${app.options.authDomain}`);
+                updateStatus('✅ Connection Test Passed', 'success');
+            } catch (error) {
+                log(`❌ Connection test failed: ${error.message}`, true);
+                updateStatus('❌ Connection Test Failed', 'error');
+            }
+        }
+
+        async function testWrite() {
+            log('📝 Testing write to Firestore...');
+            try {
+                const testData = {
+                    test: true,
+                    message: 'Test document',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    randomNumber: Math.floor(Math.random() * 1000)
+                };
+
+                const docRef = await db.collection('test_collection').add(testData);
+                log(`✅ Write successful! Document ID: ${docRef.id}`);
+                log(`✅ Data written: ${JSON.stringify(testData)}`);
+                updateStatus('✅ Write Test Passed', 'success');
+            } catch (error) {
+                log(`❌ Write failed: ${error.message}`, true);
+                log(`❌ Error code: ${error.code}`, true);
+                
+                if (error.code === 'permission-denied') {
+                    log('⚠️ SOLUTION: Update Firestore security rules to allow write access', true);
+                    log('⚠️ Go to: https://console.firebase.google.com/project/mspa-1/firestore/rules', true);
+                }
+                
+                updateStatus('❌ Write Test Failed - Check Firestore Rules', 'error');
+            }
+        }
+
+        async function testRead() {
+            log('📖 Testing read from Firestore...');
+            try {
+                const snapshot = await db.collection('test_collection').limit(5).get();
+                
+                if (snapshot.empty) {
+                    log('ℹ️ No documents found in test_collection');
+                    log('ℹ️ Try running "Test Write" first');
+                } else {
+                    log(`✅ Read successful! Found ${snapshot.size} document(s)`);
+                    snapshot.forEach(doc => {
+                        log(`  📄 Document ID: ${doc.id}`);
+                        log(`  📄 Data: ${JSON.stringify(doc.data())}`);
+                    });
+                }
+                updateStatus('✅ Read Test Passed', 'success');
+            } catch (error) {
+                log(`❌ Read failed: ${error.message}`, true);
+                log(`❌ Error code: ${error.code}`, true);
+                
+                if (error.code === 'permission-denied') {
+                    log('⚠️ SOLUTION: Update Firestore security rules to allow read access', true);
+                }
+                
+                updateStatus('❌ Read Test Failed - Check Firestore Rules', 'error');
+            }
+        }
+
+        // Auto-test on load
+        setTimeout(() => {
+            testConnection();
+        }, 1000);
+    </script>
+</body>
+</html>

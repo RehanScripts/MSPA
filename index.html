@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator - Professional Invoice Creator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>💼 Invoice Generator</h1>
+            <p>Create, Manage & Track Business Invoices with Ease</p>
+            <a href="history.html" class="btn-secondary history-link">📊 View Invoice History</a>
+        </header>
+
+        <!-- Main Content -->
+        <div class="content-wrapper">
+            <!-- Input Form Section -->
+            <section class="form-section">
+                <h2>Invoice Details</h2>
+                
+                <!-- Company Information -->
+                <div class="form-group">
+                    <h3>Your Company Information</h3>
+                    <div class="logo-upload">
+                        <label for="logo-input" class="logo-label">
+                            <img id="logo-preview" src="" alt="Company Logo" style="display: none;">
+                            <span id="logo-placeholder">📷 Click to upload logo</span>
+                        </label>
+                        <input type="file" id="logo-input" accept="image/*" style="display: none;">
+                        <button id="remove-logo" class="btn-secondary" style="display: none;">Remove Logo</button>
+                    </div>
+                    
+                    <input type="text" id="company-name" placeholder="Your Company Name" class="input-field">
+                    <textarea id="company-address" placeholder="Your Company Address" class="input-field" rows="2"></textarea>
+                    <input type="email" id="company-email" placeholder="email@company.com" class="input-field">
+                    <input type="tel" id="company-phone" placeholder="Phone Number" class="input-field">
+                </div>
+
+                <!-- Invoice Metadata -->
+                <div class="form-group">
+                    <h3>Invoice Information</h3>
+                    <div class="form-row">
+                        <div class="form-col">
+                            <label>Invoice Number</label>
+                            <input type="text" id="invoice-number" class="input-field" readonly>
+                            <button id="generate-invoice-number" class="btn-secondary">Generate</button>
+                        </div>
+                        <div class="form-col">
+                            <label>Invoice Date</label>
+                            <input type="date" id="invoice-date" class="input-field">
+                        </div>
+                        <div class="form-col">
+                            <label>Due Date</label>
+                            <input type="date" id="due-date" class="input-field">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Client Information -->
+                <div class="form-group">
+                    <h3>Bill To (Client Details)</h3>
+                    <input type="text" id="client-name" placeholder="Client Name" class="input-field">
+                    <textarea id="client-address" placeholder="Client Address" class="input-field" rows="2"></textarea>
+                    <input type="email" id="client-email" placeholder="client@email.com" class="input-field">
+                    <input type="tel" id="client-phone" placeholder="Client Phone" class="input-field">
+                </div>
+
+                <!-- Line Items -->
+                <div class="form-group">
+                    <h3>Line Items</h3>
+                    <div id="line-items-container">
+                        <!-- Dynamic line items will be added here -->
+                    </div>
+                    <button id="add-line-item" class="btn-secondary">+ Add Line Item</button>
+                </div>
+
+                <!-- Notes -->
+                <div class="form-group">
+                    <h3>Additional Notes</h3>
+                    <textarea id="invoice-notes" placeholder="Payment terms, thank you message, or other notes..." class="input-field" rows="3"></textarea>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button id="preview-invoice" class="btn-primary">Preview Invoice</button>
+                    <button id="save-invoice" class="btn-secondary">💾 Save to Database</button>
+                    <button id="clear-form" class="btn-secondary">Clear All</button>
+                </div>
+            </section>
+
+            <!-- Invoice Preview Section -->
+            <section class="preview-section">
+                <div class="preview-header">
+                    <h2>Invoice Preview</h2>
+                    <button id="download-pdf" class="btn-primary">📥 Download PDF</button>
+                </div>
+                
+                <div id="invoice-preview" class="invoice-document">
+                    <div class="invoice-empty-state">
+                        <p>👈 Fill in the details and click "Preview Invoice" to see your invoice here</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Include jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Firebase Configuration -->
+    <script src="firebase-config.js"></script>
+    <script src="firebase-service.js"></script>
+    
+    <!-- Main App -->
+    <script src="app.js"></script>
+</body>
+</html>

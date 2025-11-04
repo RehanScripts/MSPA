@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Invoice Save</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2563eb; }
+        .form-group {
+            margin: 15px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        #log {
+            background: #1e293b;
+            color: #10b981;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #10b981;
+            padding-left: 10px;
+        }
+        .log-error {
+            border-left-color: #ef4444;
+            color: #ef4444;
+        }
+        .log-success {
+            border-left-color: #10b981;
+            color: #10b981;
+        }
+        .log-info {
+            border-left-color: #3b82f6;
+            color: #3b82f6;
+        }
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: #d1fae5; color: #065f46; }
+        .error { background: #fee2e2; color: #991b1b; }
+        .info { background: #dbeafe; color: #1e40af; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug Invoice Save to Firebase</h1>
+        
+        <div id="status" class="status info">Ready to test...</div>
+
+        <div class="form-group">
+            <label>Company Name:</label>
+            <input type="text" id="companyName" value="Test Company" placeholder="Enter company name">
+        </div>
+
+        <div class="form-group">
+            <label>Client Name:</label>
+            <input type="text" id="clientName" value="Test Client" placeholder="Enter client name">
+        </div>
+
+        <div class="form-group">
+            <label>Invoice Amount:</label>
+            <input type="number" id="amount" value="1000" placeholder="Enter amount">
+        </div>
+
+        <div>
+            <button onclick="testSaveInvoice()" id="saveBtn">💾 Save Test Invoice</button>
+            <button onclick="checkFirestoreData()">📊 Check Firestore Data</button>
+            <button onclick="clearLog()">🗑️ Clear Log</button>
+            <a href="history.html" style="margin-left: 10px;">
+                <button type="button">📊 View History Page</button>
+            </a>
+        </div>
+
+        <div id="log"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDnfvnoLWgNe9c6ntZR7gQCnjBt6sNv0MI",
+            authDomain: "mspa-1.firebaseapp.com",
+            projectId: "mspa-1",
+            storageBucket: "mspa-1.firebasestorage.app",
+            messagingSenderId: "292593492185",
+            appId: "1:292593492185:web:0e0051b24ad126f8711ec8",
+            measurementId: "G-JWFRVR3FZP"
+        };
+
+        let db;
+        let invoicesCollection;
+        let logsCollection;
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Initialize Firebase
+        try {
+            log('🔄 Initializing Firebase...', 'info');
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            invoicesCollection = db.collection('invoices');
+            logsCollection = db.collection('invoice_logs');
+            log('✅ Firebase initialized successfully', 'success');
+            log(`✅ Project ID: ${firebaseConfig.projectId}`, 'success');
+            updateStatus('✅ Firebase Connected', 'success');
+        } catch (error) {
+            log(`❌ Firebase initialization failed: ${error.message}`, 'error');
+            updateStatus('❌ Firebase Connection Failed', 'error');
+        }
+
+        async function testSaveInvoice() {
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '💾 Saving...';
+            
+            clearLog();
+            log('🚀 Starting invoice save test...', 'info');
+            
+            try {
+                // Get form values
+                const companyName = document.getElementById('companyName').value;
+                const clientName = document.getElementById('clientName').value;
+                const amount = parseFloat(document.getElementById('amount').value);
+
+                log(`📝 Company: ${companyName}`, 'info');
+                log(`📝 Client: ${clientName}`, 'info');
+                log(`📝 Amount: $${amount}`, 'info');
+
+                // Validate
+                if (!companyName || !clientName || !amount) {
+                    throw new Error('Please fill in all fields');
+                }
+
+                // Generate invoice number
+                const invoiceNumber = `INV-${Date.now()}`;
+                log(`📄 Generated Invoice Number: ${invoiceNumber}`, 'info');
+
+                // Prepare invoice data
+                const invoiceData = {
+                    invoiceNumber: invoiceNumber,
+                    invoiceDate: new Date().toISOString().split('T')[0],
+                    dueDate: new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0],
+                    companyInfo: {
+                        name: companyName,
+                        address: '123 Test Street',
+                        email: 'test@company.com',
+                        phone: '123-456-7890'
+                    },
+                    clientInfo: {
+                        name: clientName,
+                        address: '456 Client Ave',
+                        email: 'client@email.com',
+                        phone: '098-765-4321'
+                    },
+                    lineItems: [
+                        {
+                            description: 'Test Service',
+                            quantity: 1,
+                            rate: amount,
+                            taxPercent: 10,
+                            subtotal: amount,
+                            taxAmount: amount * 0.1,
+                            total: amount * 1.1
+                        }
+                    ],
+                    totals: {
+                        subtotal: amount,
+                        tax: amount * 0.1,
+                        total: amount * 1.1
+                    },
+                    notes: 'This is a test invoice',
+                    logo: null,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                log('📦 Invoice data prepared', 'info');
+                log(`📦 Data: ${JSON.stringify(invoiceData, null, 2)}`, 'info');
+
+                // Check if invoice number exists
+                log('🔍 Checking for duplicate invoice number...', 'info');
+                const existingInvoice = await invoicesCollection
+                    .where('invoiceNumber', '==', invoiceNumber)
+                    .get();
+
+                if (!existingInvoice.empty) {
+                    throw new Error(`Invoice number ${invoiceNumber} already exists`);
+                }
+                log('✅ No duplicate found', 'success');
+
+                // Save to Firestore
+                log('💾 Saving to Firestore...', 'info');
+                const docRef = await invoicesCollection.add(invoiceData);
+                log(`✅ Invoice saved successfully!`, 'success');
+                log(`✅ Document ID: ${docRef.id}`, 'success');
+
+                // Log the action
+                log('📝 Creating activity log...', 'info');
+                await logsCollection.add({
+                    invoiceNumber: invoiceNumber,
+                    action: 'CREATED',
+                    details: `Invoice created with 1 item`,
+                    metadata: {
+                        invoiceId: docRef.id,
+                        total: amount * 1.1
+                    },
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                log('✅ Activity log created', 'success');
+
+                updateStatus(`✅ Invoice ${invoiceNumber} saved successfully!`, 'success');
+                
+                log('', 'info');
+                log('🎉 SUCCESS! Invoice saved to Firebase', 'success');
+                log(`📊 View it in the history page: http://localhost:8000/history.html`, 'success');
+                log(`🔥 Or check Firebase Console: https://console.firebase.google.com/project/mspa-1/firestore`, 'success');
+
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+                log(`❌ Error code: ${error.code}`, 'error');
+                log(`❌ Full error: ${JSON.stringify(error)}`, 'error');
+                
+                if (error.code === 'permission-denied') {
+                    log('', 'error');
+                    log('⚠️ PERMISSION DENIED - You need to update Firestore security rules!', 'error');
+                    log('⚠️ Go to: https://console.firebase.google.com/project/mspa-1/firestore/rules', 'error');
+                    log('⚠️ Set rules to allow read/write access', 'error');
+                    updateStatus('❌ Permission Denied - Update Firestore Rules', 'error');
+                } else {
+                    updateStatus(`❌ Error: ${error.message}`, 'error');
+                }
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Test Invoice';
+            }
+        }
+
+        async function checkFirestoreData() {
+            clearLog();
+            log('🔍 Checking Firestore data...', 'info');
+            
+            try {
+                // Check invoices collection
+                log('📊 Fetching invoices...', 'info');
+                const invoicesSnapshot = await invoicesCollection.orderBy('createdAt', 'desc').limit(10).get();
+                
+                if (invoicesSnapshot.empty) {
+                    log('⚠️ No invoices found in Firestore', 'info');
+                    log('💡 Try saving an invoice first', 'info');
+                } else {
+                    log(`✅ Found ${invoicesSnapshot.size} invoice(s)`, 'success');
+                    invoicesSnapshot.forEach((doc, index) => {
+                        const data = doc.data();
+                        log(``, 'info');
+                        log(`📄 Invoice #${index + 1}:`, 'success');
+                        log(`   ID: ${doc.id}`, 'info');
+                        log(`   Number: ${data.invoiceNumber}`, 'info');
+                        log(`   Company: ${data.companyInfo?.name}`, 'info');
+                        log(`   Client: ${data.clientInfo?.name}`, 'info');
+                        log(`   Total: $${data.totals?.total?.toFixed(2)}`, 'info');
+                    });
+                }
+
+                // Check logs collection
+                log('', 'info');
+                log('📝 Fetching activity logs...', 'info');
+                const logsSnapshot = await logsCollection.orderBy('timestamp', 'desc').limit(10).get();
+                
+                if (logsSnapshot.empty) {
+                    log('⚠️ No activity logs found', 'info');
+                } else {
+                    log(`✅ Found ${logsSnapshot.size} log(s)`, 'success');
+                    logsSnapshot.forEach((doc, index) => {
+                        const data = doc.data();
+                        log(`   ${data.action}: ${data.invoiceNumber} - ${data.details}`, 'info');
+                    });
+                }
+
+                updateStatus('✅ Data check complete', 'success');
+
+            } catch (error) {
+                log(`❌ Error checking data: ${error.message}`, 'error');
+                
+                if (error.code === 'permission-denied') {
+                    log('⚠️ PERMISSION DENIED - Update Firestore security rules', 'error');
+                }
+                
+                updateStatus(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-check on load
+        setTimeout(() => {
+            log('🔄 Auto-checking existing data...', 'info');
+            checkFirestoreData();
+        }, 1000);
+    </script>
+</body>
+</html>
